@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+enum Role {
+  patient
+  front_desk
+  doctor
+  admin
+}
+enum Status {
+  booked
+  checked_in
+  completed
+  cancelled
+  no_show
+}
+model User {
+  id           Int           @id @default(autoincrement())
+  fullName     String        @map("full_name")
+  email        String        @unique
+  phone        String?
+  passwordHash String?       @map("password_hash")
+  role         Role          @default(patient)
+  doctor       Doctor?
+  appointments Appointment[]
+  @@map("users")
+}
+model Doctor {
+  id           Int            @id @default(autoincrement())
+  userId       Int            @unique @map("user_id")
+  specialty    String
+  isActive     Boolean        @default(true) @map("is_active")
+  user         User           @relation(fields: [userId], references: [id])
+  availability Availability[]
+  appointments Appointment[]
+  @@map("doctors")
+}
+model Service {
+  id              Int           @id @default(autoincrement())
+  name            String        @unique
+  durationMinutes Int           @map("duration_minutes")
+  isActive        Boolean       @default(true) @map("is_active")
+  appointments    Appointment[]
+  @@map("services")
+}
+model Availability {
+  id        Int    @id @default(autoincrement())
+  doctorId  Int    @map("doctor_id")
+  dayOfWeek Int    @map("day_of_week")
+  startTime String @map("start_time")
+  endTime   String @map("end_time")
+  doctor    Doctor @relation(fields: [doctorId], references: [id])
+  @@unique([doctorId, dayOfWeek, startTime])
+  @@map("availability")
+}
+model Appointment {
+  id             Int       @id @default(autoincrement())
+  patientId      Int       @map("patient_id")
+  doctorId       Int       @map("doctor_id")
+  serviceId      Int       @map("service_id")
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz(3)
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz(3)
+  status         Status    @default(booked)
+  checkedInAt    DateTime? @map("checked_in_at") @db.Timestamptz(3)
+  reminderSentAt DateTime? @map("reminder_sent_at") @db.Timestamptz(3)
+  patient        User      @relation(fields: [patientId], references: [id])
+  doctor         Doctor    @relation(fields: [doctorId], references: [id])
+  service        Service   @relation(fields: [serviceId], references: [id])
+  @@map("appointments")
+}
