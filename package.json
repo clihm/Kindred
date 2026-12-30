@@ -1,0 +1,8 @@
+{
+  "name": "clinic-app",
+  "private": true,
+  "scripts": {
+    "build": "npm --prefix web install --include=dev && npm --prefix web run build && npm --prefix api install --include=dev && npm --prefix api run build",
+    "start": "npm --prefix api run start"
+  }
+}
